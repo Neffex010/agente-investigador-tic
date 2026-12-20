@@ -371,8 +371,7 @@ function finalizarFlujo() {
 
     if (
         typeof reporteCompleto === "string" && reporteCompleto &&
-        typeof ultimaPreguntaEnviada === "string" && ultimaPreguntaEnviada &&
-        !reporteCompleto.includes("Soy Radar TIC y solo puedo ayudarte")
+        typeof ultimaPreguntaEnviada === "string" && ultimaPreguntaEnviada
     ) {
         guardarEnHistorial(ultimaPreguntaEnviada, reporteCompleto);
     }
@@ -382,34 +381,7 @@ function finalizarFlujo() {
 function renderizarReporteFinal(markdown) {
     reporteCompleto = markdown;
 
-    const esRechazo = markdown.includes("Soy Radar TIC y solo puedo ayudarte");
     const accionesReporte = document.getElementById("accionesReporte");
-
-    if (esRechazo) {
-        reporte.innerHTML = `
-            <section class="rechazo-alcance report-hero">
-                <div class="report-lead">
-                    ${escaparHTML(markdown)}
-                </div>
-            </section>
-        `;
-
-        const seccionFuentes = fuentesFinales.closest("section");
-
-        if (seccionFuentes) {
-            seccionFuentes.classList.add("d-none");
-        }
-
-        fuentesFinales.innerHTML = "";
-        contadorFuentesFinal.textContent = "0";
-
-        if (accionesReporte) {
-            accionesReporte.classList.add("d-none");
-        }
-
-        return;
-    }
-
     const parsed = parseStructuredMarkdown(markdown);
 
     let html = `
@@ -1368,7 +1340,7 @@ if (btnDescargarReporte) {
         const fecha = `${dd}/${mm}/${yyyy} ${hh}:${min}`;
 
         const encabezado =
-            "# Radar TIC — Reporte de investigación\n\n" +
+            "# Agente Investigador — Reporte de investigación\n\n" +
             `**Pregunta:** ${pregunta}\n\n` +
             `**Fecha:** ${fecha}\n\n` +
             "---\n\n";
@@ -1379,7 +1351,7 @@ if (btnDescargarReporte) {
 
         const enlace = document.createElement("a");
         enlace.href = url;
-        enlace.download = `radar-tic-${yyyy}-${mm}-${dd}-${hh}${min}.txt`;
+        enlace.download = `reporte-investigacion-${yyyy}-${mm}-${dd}-${hh}${min}.txt`;
         document.body.appendChild(enlace);
         enlace.click();
         document.body.removeChild(enlace);
@@ -1392,7 +1364,7 @@ if (btnDescargarReporte) {
 // Historial de investigaciones (localStorage)
 // =========================================================================
 
-const HISTORIAL_CLAVE = "radar-tic-historial";
+const HISTORIAL_CLAVE = "agente-investigador-historial";
 const HISTORIAL_MAX = 5;
 
 const historialPanel = document.getElementById("historialPanel");

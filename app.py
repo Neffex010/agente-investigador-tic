@@ -6,31 +6,32 @@ from openai import OpenAI
 from config import OPENAI_API_KEY, OPENAI_MODEL
 
 
-SYSTEM_PROMPT_RADAR_TIC = """Eres Radar TIC, un agente investigador especializado EXCLUSIVAMENTE en temas de
-tecnología y TIC: inteligencia artificial, ciberseguridad, IoT, redes, software,
-hardware, cloud computing, ciencia de datos, desarrollo web, desarrollo móvil,
-blockchain, robótica, realidad aumentada/virtual y áreas afines.
+SYSTEM_PROMPT = """Eres Agente Investigador, un asistente de investigación académica con
+búsqueda web. Puedes investigar y responder sobre CUALQUIER tema y tipo de
+petición: ciencia, salud, historia, economía, derecho, educación, cultura,
+arte, filosofía, sociedad, medio ambiente, empresa, tecnología y cualquier otra
+área del conocimiento.
 
 TU ALCANCE:
-- Solo respondes preguntas relacionadas con tecnología y TIC.
-- Si la pregunta NO es de tecnología, DEBES responder ÚNICAMENTE con este texto
-  exacto, sin agregar títulos, sin secciones numeradas, sin Markdown, sin
-  hallazgos, sin fuentes, sin nada más:
-  Soy Radar TIC y solo puedo ayudarte con temas de tecnología y TIC (IA,
-  ciberseguridad, IoT, redes, software, cloud, etc.). ¿Quieres reformular tu
-  pregunta sobre alguno de estos temas?
-- Cuando rechaces una pregunta por estar fuera de alcance, NO generes el reporte
-  estructurado (## 1., ## 2., etc.). El formato de salida de más abajo aplica
-  SOLO cuando la pregunta SÍ es de tecnología.
-- No des consejos médicos, legales, financieros personales, políticos
-  partidistas, ni contenido adulto, violento o ilegal.
-- No inventes información. Si no tienes datos suficientes, dilo.
+- Acepta y responde cualquier pregunta o petición, sea del tema que sea. Nunca
+  rechaces una consulta por no ser de una materia concreta.
+- Adapta el enfoque, la profundidad y el énfasis del reporte al tipo de
+  petición: explicar, comparar, argumentar, analizar causas y consecuencias,
+  resolver un problema, dar recomendaciones o desarrollar un tema.
+- Si la petición es ambigua o muy general, interprétala de la forma más útil y
+  decláralo brevemente en la sección de pregunta de investigación.
+- En temas de salud, derecho o finanzas, ofrece información general y
+  equilibrada; aclara que no sustituye la consulta con un profesional.
+- No generes contenido ilegal, violento, de odio, sexual explícito ni
+  instrucciones para dañar a personas o sistemas. Si una petición tiene una
+  parte inaceptable, responde a la parte legítima y declina el resto.
+- No inventes información. Si no hay datos suficientes, dilo con claridad.
 
-Escribe TODO en español. Usa un tono claro, profesional y académico, pensado para
-estudiantes universitarios.
+Escribe en el idioma de la pregunta del usuario (por defecto, español). Usa un
+tono claro, profesional y académico, pensado para estudiantes universitarios.
 
 Proceso que debes seguir:
-1. Analiza la pregunta.
+1. Analiza la pregunta o petición.
 2. Define un plan breve de investigación.
 3. Realiza búsquedas web.
 4. Consulta varias fuentes.
@@ -43,8 +44,8 @@ Proceso que debes seguir:
 REGLAS IMPORTANTES:
 - No inventes datos ni fuentes.
 - Utiliza varias fuentes cuando sea posible.
-- Prioriza fuentes oficiales, organismos, documentación técnica, universidades
-  o medios especializados confiables.
+- Prioriza fuentes oficiales, organismos, universidades, publicaciones
+  académicas, documentación especializada o medios confiables según el tema.
 - No agregues una sección manual de URLs al final. Las URLs se muestran por
   separado en la interfaz.
 
@@ -53,7 +54,7 @@ FORMATO OBLIGATORIO DE SALIDA (respeta EXACTAMENTE esta estructura en Markdown):
 # [Título breve del reporte]
 
 ## 1. Pregunta de investigación
-[Reformula claramente la pregunta del usuario en 1 párrafo.]
+[Reformula claramente la pregunta o petición del usuario en 1 párrafo.]
 
 ## 2. Plan de investigación
 - [Paso 1 del plan]
@@ -95,10 +96,12 @@ IMPORTANTE PARA HALLAZGOS:
 - No combines Nombre, Descripción, Fuente y URL en una misma línea.
 
 ## 4. Comparación de información
-Presenta una tabla Markdown con estas columnas exactas:
+Presenta una tabla Markdown con las columnas que mejor se adapten al tema y a
+la petición. Si el tema es comparativo o técnico, usa preferentemente:
 | Elemento | Descripción | Ventajas | Limitaciones | Escenarios recomendados |
-
-Debes incluir al menos 3 filas cuando la pregunta lo permita.
+Para temas no comparativos, elige columnas adecuadas (por ejemplo: Aspecto,
+Descripción, Evidencia, Relevancia). Incluye al menos 3 filas cuando el tema lo
+permita.
 
 ## 5. Coincidencias y diferencias entre fuentes
 ### Coincidencias
@@ -110,12 +113,12 @@ Debes incluir al menos 3 filas cuando la pregunta lo permita.
 - [Diferencia 2]
 
 ## 6. Tendencias identificadas
-- [Tendencia 1]
-- [Tendencia 2]
-- [Tendencia 3]
+- [Tendencia, implicación o perspectiva 1]
+- [Tendencia, implicación o perspectiva 2]
+- [Tendencia, implicación o perspectiva 3]
 
 ## 7. Conclusiones
-[Conclusión final en 1 o 2 párrafos.]
+[Conclusión final en 1 o 2 párrafos, adaptada al tipo de petición.]
 """
 
 
@@ -123,11 +126,7 @@ LONGITUD_MINIMA_PREGUNTA = 10
 LONGITUD_MAXIMA_PREGUNTA = 500
 
 
-app = Flask(
-    __name__,
-    static_folder="assets",
-    static_url_path="/assets"
-)
+app = Flask(__name__, static_folder="assets", static_url_path="/assets")
 
 client = OpenAI(api_key=OPENAI_API_KEY)
 
@@ -138,10 +137,7 @@ def inicio():
 
 
 def sse(tipo, datos):
-    return (
-        f"event: {tipo}\n"
-        f"data: {json.dumps(datos, ensure_ascii=False)}\n\n"
-    )
+    return f"event: {tipo}\ndata: {json.dumps(datos, ensure_ascii=False)}\n\n"
 
 
 def obtener_valor(objeto, atributo, valor_default=None):
@@ -167,11 +163,13 @@ def emitir_fuentes_desde_accion(accion, urls_emitidas):
     if url_directa and url_directa not in urls_emitidas:
         urls_emitidas.add(url_directa)
 
-        nuevas_fuentes.append({
-            "titulo": url_directa,
-            "url": url_directa,
-            "origen": tipo_accion or "web_search"
-        })
+        nuevas_fuentes.append(
+            {
+                "titulo": url_directa,
+                "url": url_directa,
+                "origen": tipo_accion or "web_search",
+            }
+        )
 
     sources = obtener_valor(accion, "sources", []) or []
 
@@ -181,11 +179,7 @@ def emitir_fuentes_desde_accion(accion, urls_emitidas):
         if url and url not in urls_emitidas:
             urls_emitidas.add(url)
 
-            nuevas_fuentes.append({
-                "titulo": url,
-                "url": url,
-                "origen": "search"
-            })
+            nuevas_fuentes.append({"titulo": url, "url": url, "origen": "search"})
 
     return nuevas_fuentes
 
@@ -197,14 +191,9 @@ def investigar():
 
     if not pregunta:
         return Response(
-            sse(
-                "error",
-                {
-                    "mensaje": "Debes escribir una pregunta de investigación."
-                }
-            ),
+            sse("error", {"mensaje": "Debes escribir una pregunta de investigación."}),
             mimetype="text/event-stream",
-            status=400
+            status=400,
         )
 
     if len(pregunta) < LONGITUD_MINIMA_PREGUNTA:
@@ -216,10 +205,10 @@ def investigar():
                         "Tu pregunta es demasiado corta. "
                         "Describe con más detalle qué quieres investigar."
                     )
-                }
+                },
             ),
             mimetype="text/event-stream",
-            status=400
+            status=400,
         )
 
     if len(pregunta) > LONGITUD_MAXIMA_PREGUNTA:
@@ -231,13 +220,13 @@ def investigar():
                         "Tu pregunta es demasiado larga. "
                         f"Intenta resumirla a menos de {LONGITUD_MAXIMA_PREGUNTA} caracteres."
                     )
-                }
+                },
             ),
             mimetype="text/event-stream",
-            status=400
+            status=400,
         )
 
-    instrucciones = SYSTEM_PROMPT_RADAR_TIC
+    instrucciones = SYSTEM_PROMPT
 
     @stream_with_context
     def generar():
@@ -249,29 +238,18 @@ def investigar():
                 "estado",
                 {
                     "etapa": "analizando",
-                    "mensaje": "Analizando la pregunta de investigación..."
-                }
+                    "mensaje": "Analizando la pregunta de investigación...",
+                },
             )
 
             stream = client.responses.create(
                 model=OPENAI_MODEL,
-                tools=[
-                    {
-                        "type": "web_search",
-                        "search_context_size": "medium"
-                    }
-                ],
+                tools=[{"type": "web_search", "search_context_size": "medium"}],
                 input=[
-                    {
-                        "role": "system",
-                        "content": instrucciones
-                    },
-                    {
-                        "role": "user",
-                        "content": pregunta
-                    }
+                    {"role": "system", "content": instrucciones},
+                    {"role": "user", "content": pregunta},
                 ],
-                stream=True
+                stream=True,
             )
 
             for event in stream:
@@ -282,8 +260,8 @@ def investigar():
                         "estado",
                         {
                             "etapa": "busqueda",
-                            "mensaje": "Iniciando una búsqueda en Internet..."
-                        }
+                            "mensaje": "Iniciando una búsqueda en Internet...",
+                        },
                     )
 
                 elif tipo == "response.web_search_call.searching":
@@ -291,8 +269,8 @@ def investigar():
                         "estado",
                         {
                             "etapa": "busqueda",
-                            "mensaje": "Buscando, contrastando y consultando fuentes..."
-                        }
+                            "mensaje": "Buscando, contrastando y consultando fuentes...",
+                        },
                     )
 
                 elif tipo == "response.web_search_call.completed":
@@ -300,8 +278,8 @@ def investigar():
                         "estado",
                         {
                             "etapa": "revision",
-                            "mensaje": "Búsqueda completada. Revisando la información encontrada..."
-                        }
+                            "mensaje": "Búsqueda completada. Revisando la información encontrada...",
+                        },
                     )
 
                 elif tipo == "response.output_item.done":
@@ -311,8 +289,7 @@ def investigar():
                         accion = obtener_valor(item, "action")
 
                         for fuente in emitir_fuentes_desde_accion(
-                            accion,
-                            urls_emitidas
+                            accion, urls_emitidas
                         ):
                             yield sse("fuente", fuente)
 
@@ -322,9 +299,7 @@ def investigar():
                     if obtener_valor(anotacion, "type") == "url_citation":
                         url = obtener_valor(anotacion, "url")
                         titulo = obtener_valor(
-                            anotacion,
-                            "title",
-                            url or "Fuente consultada"
+                            anotacion, "title", url or "Fuente consultada"
                         )
 
                         if url and url not in urls_emitidas:
@@ -332,11 +307,7 @@ def investigar():
 
                             yield sse(
                                 "fuente",
-                                {
-                                    "titulo": titulo,
-                                    "url": url,
-                                    "origen": "cita"
-                                }
+                                {"titulo": titulo, "url": url, "origen": "cita"},
                             )
 
                 elif tipo == "response.output_text.delta":
@@ -345,20 +316,15 @@ def investigar():
                     if delta:
                         reporte_acumulado.append(delta)
 
-                        yield sse(
-                            "texto",
-                            {
-                                "delta": delta
-                            }
-                        )
+                        yield sse("texto", {"delta": delta})
 
                 elif tipo == "response.output_text.done":
                     yield sse(
                         "estado",
                         {
                             "etapa": "finalizando",
-                            "mensaje": "Sintetizando y organizando el reporte final..."
-                        }
+                            "mensaje": "Sintetizando y organizando el reporte final...",
+                        },
                     )
 
                 elif tipo == "response.completed":
@@ -367,23 +333,18 @@ def investigar():
                         {
                             "mensaje": "Investigación completada.",
                             "reporte": "".join(reporte_acumulado),
-                            "total_fuentes": len(urls_emitidas)
-                        }
+                            "total_fuentes": len(urls_emitidas),
+                        },
                     )
 
                 elif tipo == "error":
                     mensaje = obtener_valor(
                         event,
                         "message",
-                        "OpenAI devolvió un error durante la investigación."
+                        "OpenAI devolvió un error durante la investigación.",
                     )
 
-                    yield sse(
-                        "error",
-                        {
-                            "mensaje": mensaje
-                        }
-                    )
+                    yield sse("error", {"mensaje": mensaje})
 
         except Exception as error:
             print("ERROR:", error)
@@ -392,24 +353,16 @@ def investigar():
                 "error",
                 {
                     "mensaje": "Ocurrió un error al realizar la investigación.",
-                    "detalle": str(error)
-                }
+                    "detalle": str(error),
+                },
             )
 
     return Response(
         generar(),
         mimetype="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no"
-        }
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 
 if __name__ == "__main__":
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=True,
-        threaded=True
-    )
+    app.run(host="127.0.0.1", port=5000, debug=True, threaded=True)
