@@ -1182,8 +1182,20 @@ function obtenerDominio(url) {
 function mostrarError(mensaje) {
     const contenedorMensaje = document.getElementById("errorMensaje");
 
+    let texto = mensaje || "Ocurrió un error.";
+
+    if (
+        !texto.toLowerCase().includes("es una demo") &&
+        esErrorDeApiSinSaldo(texto)
+    ) {
+        texto =
+            "El servicio de IA no está disponible: la API key puede estar " +
+            "vencida o sin saldo/créditos. Este sitio es una demo, así que el " +
+            "autor debe renovar la API para que vuelva a funcionar.";
+    }
+
     if (contenedorMensaje) {
-        contenedorMensaje.textContent = mensaje || "Ocurrió un error.";
+        contenedorMensaje.textContent = texto;
     }
 
     error.classList.remove("d-none");
@@ -1191,6 +1203,25 @@ function mostrarError(mensaje) {
     if (!actividad.classList.contains("d-none")) {
         estadoActual.textContent = "La investigación se interrumpió.";
     }
+}
+
+
+function esErrorDeApiSinSaldo(texto) {
+    const t = String(texto || "").toLowerCase();
+
+    return (
+        t.includes("insufficient_quota") ||
+        t.includes("exceeded your current quota") ||
+        t.includes("billing") ||
+        t.includes("credit") ||
+        t.includes("sin saldo") ||
+        t.includes("sin creditos") ||
+        t.includes("sin créditos") ||
+        t.includes("invalid_api_key") ||
+        t.includes("incorrect api key") ||
+        t.includes("api key") ||
+        t.includes("quota")
+    );
 }
 
 
@@ -1281,14 +1312,25 @@ function mensajeSegunError(error, respuesta) {
     // Error HTTP con status conocido
     if (respuesta && typeof respuesta.status === "number") {
         const status = respuesta.status;
-        if (status === 401) {
-            return "La configuración del servicio no es válida. Contacta al administrador.";
+        if (status === 401 || status === 403) {
+            return (
+                "El servicio de IA rechazó la solicitud. Es probable que la " +
+                "API key esté vencida o sin créditos. Este sitio es una demo; " +
+                "el autor debe renovar la API."
+            );
         }
         if (status === 429) {
-            return "El servicio está saturado en este momento. Espera unos segundos y vuelve a intentar.";
+            return (
+                "El servicio de IA alcanzó su límite de uso o no tiene saldo " +
+                "disponible. Este sitio es una demo; intenta más tarde."
+            );
         }
         if (status === 500 || status === 502 || status === 503) {
-            return "El servicio no está disponible temporalmente. Intenta de nuevo en un momento.";
+            return (
+                "El servicio no está disponible temporalmente. Si el problema " +
+                "persiste, es probable que la API esté vencida o sin saldo. " +
+                "Este sitio es una demo; intenta más tarde."
+            );
         }
         if (status === 504) {
             return "La investigación tardó demasiado. Intenta con una pregunta más específica.";
@@ -1299,7 +1341,10 @@ function mensajeSegunError(error, respuesta) {
     if (error && error.message) {
         return error.message;
     }
-    return "Ocurrió un error inesperado. Intenta de nuevo.";
+    return (
+        "Ocurrió un error inesperado. Si se repite, es probable que la API " +
+        "del autor esté vencida o sin saldo: este sitio es una demo."
+    );
 }
 
 

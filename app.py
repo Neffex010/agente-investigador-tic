@@ -150,6 +150,30 @@ def obtener_valor(objeto, atributo, valor_default=None):
     return getattr(objeto, atributo, valor_default)
 
 
+def mensaje_error_amigable(error):
+    texto = str(error).lower()
+
+    claves = (
+        "insufficient_quota",
+        "quota",
+        "billing",
+        "credit",
+        "invalid_api_key",
+        "incorrect api key",
+        "api key",
+        "authentication",
+    )
+
+    if any(clave in texto for clave in claves):
+        return (
+            "El servicio de IA no está disponible: la API key puede estar "
+            "vencida o sin saldo/créditos. Este sitio es una demo; el autor "
+            "debe renovar la API para que vuelva a funcionar."
+        )
+
+    return "Ocurrió un error al realizar la investigación. Intenta de nuevo."
+
+
 def emitir_fuentes_desde_accion(accion, urls_emitidas):
     if accion is None:
         return []
@@ -344,18 +368,12 @@ def investigar():
                         "OpenAI devolvió un error durante la investigación.",
                     )
 
-                    yield sse("error", {"mensaje": mensaje})
+                    yield sse("error", {"mensaje": mensaje_error_amigable(mensaje)})
 
         except Exception as error:
             print("ERROR:", error)
 
-            yield sse(
-                "error",
-                {
-                    "mensaje": "Ocurrió un error al realizar la investigación.",
-                    "detalle": str(error),
-                },
-            )
+            yield sse("error", {"mensaje": mensaje_error_amigable(error)})
 
     return Response(
         generar(),
